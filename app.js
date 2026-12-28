@@ -97,13 +97,13 @@ function friendlyError(err, provider) {
   var other = provider === "gemini" ? "Groq" : "Gemini";
   var status = err && err.status;
   if (status === 401 || status === 403) {
-    return "API key accept aagala 😕 Settings-la key correct-a paste pannirukeengala nu check pannunga. Illana " + other + " provider try pannunga.";
+    return "API key accept aagala 😕 Settings-la key correct-a paste pannirukeengala nu check pannunga. Illana " + other + " provider try pannunga." + (err.detail ? " (" + err.detail + ")" : "");
   }
   if (status === 429) {
     return "Quota / rate limit mudinjiduchu 😕 Konja neram wait panni try pannunga, illa " + other + " provider use pannunga. Free tier eppo venalum maaralam.";
   }
   if (status === 400 || status === 404) {
-    return "Model name illa request accept aagala 😕 Settings-la model name check pannunga, illa " + other + " provider try pannunga.";
+    return "Model name illa request accept aagala 😕 Settings-la model name check pannunga, illa " + other + " provider try pannunga." + (err.detail ? " (" + err.detail + ")" : "");
   }
   if (err && err.name === "TypeError") {
     return "Network / CORS problem pola 😕 Internet check pannunga. App GitHub Pages (https) la open pannirundha dhaan sariya work aagum. Illana " + other + " provider try pannunga.";
@@ -121,6 +121,7 @@ async function fetchJson(url, options) {
   if (!res.ok) {
     var err = new Error("http-" + res.status);
     err.status = res.status;
+    err.detail = data && data.error && (data.error.message || data.error.status) || "";
     throw err;
   }
   return data;
@@ -179,10 +180,18 @@ async function callGroq(settings, prompt, image) {
 
 async function generateReply(settings, input, image) {
   var prompt = buildPrompt(Object.assign({}, input, { hasImage: !!image }));
-  var text = settings.provider === "groq"
-    ? await callGroq(settings, prompt, image)
-    : await callGemini(settings, prompt, image);
-  return validateResult(parseModelJson(text), input.language);
+  async function once(extra) {
+    var text = settings.provider === "groq"
+      ? await callGroq(settings, prompt + extra, image)
+      : await callGemini(settings, prompt + extra, image);
+    return validateResult(parseModelJson(text), input.language);
+  }
+  try {
+    return await once("");
+  } catch (err) {
+    if (!/no-json|bad-|no-best|empty/.test(err.message || "")) throw err;
+    return once("\n\nRETRY: Your previous answer failed format or meaning validation. Return complete strict JSON only. Include correctedTanglishMeaning and bestTanglishMeaning whenever language is Hindi or English, use Latin script only, and make each Tanglish meaning exactly match its line. Do not change topic or intent.");
+  }
 }
 
 async function testProviderKey(settings) {
