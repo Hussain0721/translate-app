@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12101f">
+<meta name="description" content="Mithu Reply Coach — unga sondha PWA. Tanglish-la sollunga, Hindi / English / Tanglish-la reply ready pannunga.">
+<title>Mithu Reply Coach</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mithu Coach">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="icon-192.png" alt="" class="brand-icon">
+    <div>
+      <h1>Mithu Reply Coach</h1>
+      <p>Unga line, unga style — 10/10 version ready.</p>
+    </div>
+  </div>
+  <button id="settingsBtn" class="ghost-btn" type="button">⚙️ Settings</button>
+</header>
+
+<main class="wrap">
+  <p class="note">📱 Indha app unga phone-laye irukkum. AI reply generate panna mattum internet thevai; app shell offline-um open aagum.</p>
+
+  <section class="card" aria-labelledby="convTitle">
+    <h2 id="convTitle">1. Conversation</h2>
+    <label class="field-label" for="conversation">Conversation label (ovvoru ponnukkum separate label)</label>
+    <input id="conversation" list="conversationList" type="text" placeholder="Example: Bouquet ponnu / Hindi girl / Office friend" autocomplete="off">
+    <datalist id="conversationList"></datalist>
+    <p class="hint">Saved lines indha label-keezha dhaan irukkum. Vera conversation context mix aagadhu.</p>
+  </section>
+
+  <section class="card" aria-labelledby="msgTitle">
+    <h2 id="msgTitle">2. Message</h2>
+    <div class="voice-row">
+      <label class="field-label" for="voiceLang">Voice language</label>
+      <select id="voiceLang">
+        <option value="ta-IN" selected>Tamil / Tanglish (ta-IN)</option>
+        <option value="en-IN">English (en-IN)</option>
+        <option value="hi-IN">Hindi (hi-IN)</option>
+      </select>
+    </div>
+
+    <label class="field-label" for="meText">Me — unga draft line (Tanglish-laye sollalam)</label>
+    <textarea id="meText" rows="3" placeholder="Example: Unga message paathadhukku apram dhaan evening happy aachu"></textarea>
+    <button class="small-btn" type="button" data-mic="meText">🎙️ Me voice-la sollunga</button>
+
+    <label class="field-label" for="sheText">She — aval reply / aval sonna message</label>
+    <textarea id="sheText" rows="3" placeholder="Example: Hy, happy evening 😊"></textarea>
+    <button class="small-btn" type="button" data-mic="sheText">🎙️ She message voice-la sollunga</button>
+    <p id="voiceStatus" class="hint" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="styleTitle">
+    <h2 id="styleTitle">3. Mode &amp; language</h2>
+    <p class="field-label">Mode</p>
+    <div class="chips" id="modeChips" role="radiogroup" aria-label="Mode">
+      <button type="button" class="chip active" data-mode="Playboy" role="radio" aria-checked="true">😎 Playboy</button>
+      <button type="button" class="chip" data-mode="Poetic" role="radio" aria-checked="false">🌙 Poetic</button>
+      <button type="button" class="chip" data-mode="Attitude" role="radio" aria-checked="false">🔥 Attitude</button>
+      <button type="button" class="chip" data-mode="Friendly" role="radio" aria-checked="false">😊 Friendly</button>
+    </div>
+
+    <p class="field-label">Avalukku anuppura language</p>
+    <div class="chips" id="langChips" role="radiogroup" aria-label="Output language">
+      <button type="button" class="chip active" data-lang="Hindi" role="radio" aria-checked="true">Hindi (Hinglish)</button>
+      <button type="button" class="chip" data-lang="English" role="radio" aria-checked="false">English</button>
+      <button type="button" class="chip" data-lang="Tanglish" role="radio" aria-checked="false">Tanglish</button>
+    </div>
+    <p class="hint">Hindi / English select panna, keezha Tanglish meaning-um varum — unga understanding-kaga.</p>
+
+    <label class="check-row" id="adultRow">
+      <input id="adultConfirm" type="checkbox">
+      <span>Aval <strong>18+</strong> dhaan nu enakku confirm theriyum. (Playboy mode-ku idhu must.)</span>
+    </label>
+  </section>
+
+  <section class="card" aria-labelledby="picTitle">
+    <h2 id="picTitle">4. Pic attachment (optional)</h2>
+    <p class="hint">Chat screenshot illa photo attach pannalam. Indha oru request-ku mattum use aagum, save aagadhu.</p>
+    <input id="picInput" type="file" accept="image/*" hidden>
+    <button id="picBtn" class="small-btn" type="button">📸 Pic attach pannunga</button>
+    <div id="picPreview" class="pic-preview" hidden>
+      <img id="picImg" alt="Attach panna pic preview">
+      <div class="row-btns">
+        <button id="picReplace" class="small-btn" type="button">🔁 Change</button>
+        <button id="picRemove" class="small-btn danger" type="button">🗑️ Remove</button>
+      </div>
+      <p id="picInfo" class="hint"></p>
+    </div>
+  </section>
+
+  <button id="generateBtn" class="primary-btn" type="button">✨ Reply ready pannu, Mithu</button>
+  <p id="status" class="status" role="status"></p>
+  <div id="errorBox" class="error-box" hidden></div>
+
+  <section id="resultCard" class="card result" hidden aria-labelledby="resultTitle">
+    <div class="result-head">
+      <h2 id="resultTitle">Mithu oda reply</h2>
+      <span id="scoreBadge" class="score-badge"></span>
+    </div>
+
+    <h3>Unga line corrected</h3>
+    <p id="correctedText" class="line-text"></p>
+    <p id="correctedMeaning" class="meaning"></p>
+    <div class="row-btns">
+      <button class="small-btn" type="button" data-copy="correctedText">📋 Copy</button>
+      <button class="small-btn" type="button" data-listen="correctedText">🔊 Kelunga</button>
+    </div>
+
+    <h3>Mithu oda 10/10 version ⭐</h3>
+    <p id="bestText" class="line-text best"></p>
+    <p id="bestMeaning" class="meaning"></p>
+    <div class="row-btns">
+      <button class="small-btn" type="button" data-copy="bestText">📋 Copy</button>
+      <button class="small-btn" type="button" data-listen="bestText">🔊 Kelunga</button>
+      <button id="favBtn" class="small-btn" type="button">🤍 Favourite</button>
+    </div>
+
+    <p id="tipText" class="tip"></p>
+  </section>
+
+  <section class="card" aria-labelledby="savedTitle">
+    <h2 id="savedTitle">Saved lines</h2>
+    <label class="check-row">
+      <input id="favOnly" type="checkbox">
+      <span>Favourites mattum kaattu ⭐</span>
+    </label>
+    <div id="savedList" class="saved-list"></div>
+  </section>
+
+  <footer class="footer">
+    <p>Respect dhaan real playboy style. Aval no sonna, classy-a mudichittu vittudunga — double text vendaam. 💛</p>
+  </footer>
+</main>
+
+<dialog id="settingsDialog" class="settings">
+  <form method="dialog" class="settings-head">
+    <h2>⚙️ Settings — unga own API key</h2>
+    <button class="ghost-btn" type="submit" aria-label="Close settings">✕</button>
+  </form>
+  <p class="hint">Key indha browser-oda localStorage-la mattum save aagum. Code-layo, GitHub-layo pogadhu. Yaarkittayum share pannadhinga.</p>
+
+  <label class="field-label" for="provider">AI provider</label>
+  <select id="provider">
+    <option value="gemini">Google Gemini</option>
+    <option value="groq">Groq</option>
+  </select>
+
+  <div id="geminiFields">
+    <label class="field-label" for="geminiKey">Gemini API key</label>
+    <div class="key-row">
+      <input id="geminiKey" type="password" autocomplete="off" placeholder="Unga Gemini key paste pannunga">
+      <button class="small-btn" type="button" data-toggle-key="geminiKey">👁️ Show</button>
+    </div>
+    <label class="field-label" for="geminiModel">Gemini model (change pannalam)</label>
+    <input id="geminiModel" type="text" autocomplete="off">
+  </div>
+
+  <div id="groqFields" hidden>
+    <label class="field-label" for="groqKey">Groq API key</label>
+    <div class="key-row">
+      <input id="groqKey" type="password" autocomplete="off" placeholder="Unga Groq key paste pannunga">
+      <button class="small-btn" type="button" data-toggle-key="groqKey">👁️ Show</button>
+    </div>
+    <label class="field-label" for="groqModel">Groq vision model (change pannalam)</label>
+    <input id="groqModel" type="text" autocomplete="off">
+  </div>
+
+  <div class="row-btns settings-actions">
+    <button id="saveSettings" class="small-btn primary-small" type="button">💾 Save</button>
+    <button id="testKey" class="small-btn" type="button">🧪 Key test pannu</button>
+    <button id="deleteKey" class="small-btn danger" type="button">🗑️ Key delete</button>
+  </div>
+  <p id="settingsStatus" class="hint" role="status"></p>
+  <p class="hint">Free tier / quota eppo venalum maaralam. Provider allow panna, key-a restrict panni vechukonga. Phone unlock panni browser open panna yaarukkum saved key access kidaikkalam — careful.</p>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
