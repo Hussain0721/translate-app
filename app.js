@@ -652,7 +652,9 @@ if (typeof document !== "undefined") {
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () { /* offline shell optional */ });
+      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+        .then(function (reg) { return reg.update(); })
+        .catch(function () { /* offline shell optional */ });
     });
   }
 }

@@ -1,7 +1,7 @@
 "use strict";
 /* Offline app shell only. AI generation always needs internet,
    and API calls are never cached. */
-var CACHE = "mithu-reply-coach-v1";
+var CACHE = "mithu-reply-coach-v2";
 var SHELL = [
   "./",
   "./index.html",
@@ -34,16 +34,17 @@ self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET" || url.origin !== self.location.origin) {
     return; /* API calls go straight to the network, never cached */
   }
+  /* Network-first for the app shell so fixes arrive immediately;
+     cache is only an offline fallback. */
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
-      var network = fetch(event.request).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
-        }
-        return res;
-      }).catch(function () { return cached; });
-      return cached || network;
+    fetch(event.request).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(event.request, { ignoreSearch: true });
     })
   );
 });
