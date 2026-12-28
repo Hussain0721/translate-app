@@ -25,6 +25,11 @@ function buildPrompt(input) {
   var lines = [
     "You are Mithu, a reply coach for Hussain. He writes in Tanglish (Tamil in Latin script).",
     "Reply ONLY to the single message given below. Do not mix in any other conversation or person.",
+    "NO MISMATCH RULE: corrected must keep Hussain's exact intent, facts, names, numbers, dates/times, negation, and question-or-statement form. Do not add new facts, promises, topics, or feelings he did not say.",
+    "NO MISMATCH RULE: best must directly answer Her message on the same topic. Do not change the subject, answer a different question, or invent details not present in Me, She, or the attached picture.",
+    "NO MISMATCH RULE: each Tanglish meaning must be an exact meaning of the line directly above it — same person, tense, negation, number, and question-or-statement form, with nothing extra added or removed.",
+    "If Me or She is unclear or they conflict, do not guess: keep corrected faithful to Me, make best a simple clarifying reply on that same topic, and explain the confusion briefly in tip.",
+    "Before returning JSON, silently self-check: same topic, correct output language/script, corrected matches Me, best answers She, and each Tanglish meaning matches its line. If any check fails, rewrite before answering.",
     modeRule,
     langRule,
     "Score Hussain's draft line out of 10 (one decimal allowed). corrected = his own line, lightly corrected, keeping his voice and idea. best = your 10/10 version of the reply he should send next, below his corrected line.",
@@ -72,6 +77,15 @@ function validateResult(obj, language) {
     out.score = Math.max(0, Math.min(10, Math.round(n * 10) / 10));
   }
   if (!out.best) throw new Error("no-best");
+  var wrongScript = /[\u0900-\u097F\u0B80-\u0BFF]/;
+  if (wrongScript.test(out.corrected) || wrongScript.test(out.best) ||
+      wrongScript.test(out.correctedTanglishMeaning) || wrongScript.test(out.bestTanglishMeaning)) {
+    throw new Error("bad-script");
+  }
+  if (language !== "Tanglish") {
+    if (!out.bestTanglishMeaning) throw new Error("bad-meaning");
+    if (out.corrected && !out.correctedTanglishMeaning) throw new Error("bad-meaning");
+  }
   if (language === "Tanglish") {
     out.correctedTanglishMeaning = "";
     out.bestTanglishMeaning = "";
@@ -125,7 +139,7 @@ async function callGemini(settings, prompt, image) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts: parts }],
-        generationConfig: { temperature: 0.8, responseMimeType: "application/json" }
+        generationConfig: { temperature: 0.4, responseMimeType: "application/json" }
       })
     }
   );
@@ -149,7 +163,7 @@ async function callGroq(settings, prompt, image) {
     },
     body: JSON.stringify({
       model: settings.groqModel || DEFAULTS.groqModel,
-      temperature: 0.8,
+      temperature: 0.4,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "You reply with strict JSON only." },
