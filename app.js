@@ -630,7 +630,7 @@ if (typeof document !== "undefined") {
       $("resultCard").hidden = false;
       $("scoreBadge").textContent = result.score === null
         ? "Score: —" : "Unga line: " + result.score + "/10";
-      $("correctedText").textContent = result.corrected || "(Me line illa — 10/10 version paarunga)";
+      $("correctedText").textContent = result.corrected || "(Me line illa — best suggestion paarunga)";
       $("correctedMeaning").textContent = result.correctedTanglishMeaning
         ? "Tanglish meaning: " + result.correctedTanglishMeaning : "";
       $("bestText").textContent = result.best;
