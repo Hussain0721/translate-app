@@ -4,8 +4,8 @@ Idhu Muse ulla lock aana app illa. Idhu **unga own PWA**: neenga GitHub Pages-la
 
 ## Enna enna irukku?
 
-- **Conversation label** — ovvoru ponnukkum separate label (example: "Bouquet ponnu", "Hindi girl"). Saved lines andha label-keezha dhaan irukkum, context mix aagadhu.
-- **Me / She** — unga draft line + aval reply. Type pannalam, illa 🎙️ voice-la Tanglish pesalam (ta-IN / en-IN / hi-IN select pannalam, text vandhadhum edit pannikalam).
+- **Conversation label** — ovvoru conversation-kum separate label (example: "Client conversation", "Hindi chat", "Work discussion"). Saved lines andha label-keezha dhaan irukkum, context mix aagadhu.
+- **Me / She** — unga draft line + maruvar reply. Type pannalam, illa 🎙️ voice-la Tanglish pesalam (ta-IN / en-IN / hi-IN select pannalam, text vandhadhum edit pannikalam).
 - **Mode** — 😎 Playboy / 🌙 Poetic / 🔥 Attitude / 😊 Friendly.
 - **Language** — Hindi (Hinglish) / English / Tanglish. Hindi illa English select panna, keezha **Tanglish meaning**-um varum.
 - **Score + corrected line + Mithu oda 10/10 version** keezha, 📋 one-tap copy, 🔊 Kelunga voice button.
@@ -13,12 +13,12 @@ Idhu Muse ulla lock aana app illa. Idhu **unga own PWA**: neenga GitHub Pages-la
 - **Saved lines + favourites ⭐** — unga phone browser-laye (localStorage) save aagum.
 - **Offline shell** — app offline-um open aagum, saved lines paakkalam. Aana **AI reply generate panna internet must**.
 
-Playboy mode use panna munaadi aval **18+** dhaan nu confirm pannanum. Aval no / no thanks sonna, Attitude mode classy self-respect closure dhaan tharum — insult illa, pressure illa, double text vendaam.
+Playboy mode use panna munaadi maruvar **18+** dhaan nu confirm pannanum. Maruvar no / no thanks sonna, Attitude mode classy self-respect closure dhaan tharum — insult illa, pressure illa, double text vendaam.
 
 ## Step 1: GitHub Pages-la host pannunga
 
 1. Indha zip-a unzip pannunga. Ulla irukkura files ellame oru folder-la vechukonga: `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`, `.nojekyll`, `README.md`.
-2. GitHub-la oru **pudhu public repository** create pannunga (example peru: `mithu-reply-coach`).
+2. GitHub-la oru **pudhu public repository** create pannunga (example peru: `translate-app`).
 3. Andha files ellathayum repo-oda **root**-la upload pannunga (zip-a upload pannaadhinga, unzip panna files-a upload pannunga). `.nojekyll` file-um serthu upload pannunga.
 4. Repo-la **Settings → Pages** ponga. **Build and deployment**-la Source: **Deploy from a branch**, Branch: **main**, folder: **/ (root)** select panni Save pannunga.
 5. Konja nerathula Pages unga app URL-a kaattum. Andha URL-a open panni app varudha nu check pannunga.
