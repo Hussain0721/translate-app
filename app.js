@@ -38,6 +38,8 @@ function buildPrompt(input) {
     "If she declined, said no, no thanks, not interested, or seems to want to end the chat: best must be a classy self-respect closure line, and tip must tell him not to double text or pressure her. Never insult her, never argue, never guilt-trip.",
     "Never pressure, never repeat-message, never ask for personal details like address or photos. Keep everything respectful and paced to her replies.",
     "If a picture is attached: if it is a chat screenshot, read the visible text and use only that context. If it is a photo, compliment only respectful visible details (dress colour/style, pose, background, caption, work/craft). Never identify the person, never guess name, age, religion, caste, location, health or any sensitive trait. If the person might be under 18, do not write any flirty line; best must be a plain friendly closure and tip must say to stop.",
+    "LANGUAGE LOCK: correctedTanglishMeaning, bestTanglishMeaning and tip MUST be Tanglish only (Tamil words in Latin script, e.g. 'Neenga sapteengala?', 'Sari, prachanai illa', 'Aval reply-kaga wait pannunga'). Never write these fields in English or Hindi. Never add explanations like 'likely', 'typo', 'what is your point' or dictionary notes.",
+    "LANGUAGE LOCK: when output language is Hindi, corrected and best MUST be Hinglish translations, never copy Hussain's Tanglish draft unchanged. Example: Me 'Saptiya' -> corrected 'Aapne khana khaya?' and correctedTanglishMeaning 'Neenga sapteengala?'. Example: best 'Theek hai, koi baat nahi.' -> bestTanglishMeaning 'Sari, prachanai illa.'",
     "tip: one short Tanglish tip for Hussain (what to do next, e.g. wait for her reply).",
     "Respond with STRICT JSON only, no markdown, no extra text, exactly this shape:",
     '{"score": 8.5, "corrected": "...", "correctedTanglishMeaning": "...", "best": "...", "bestTanglishMeaning": "...", "tip": "..."}',
@@ -62,7 +64,7 @@ function parseModelJson(text) {
   catch (e) { throw new Error("no-json"); }
 }
 
-function validateResult(obj, language) {
+function validateResult(obj, language, input) {
   if (!obj || typeof obj !== "object") throw new Error("bad-shape");
   var out = {
     score: null,
@@ -90,6 +92,18 @@ function validateResult(obj, language) {
   if (language === "Tanglish") {
     out.correctedTanglishMeaning = "";
     out.bestTanglishMeaning = "";
+  } else {
+    var tanglishMarker = /\b(naan|neenga|unga|aval|avan|enna|eppadi|eppo|enga|yaar|saptiya|sapteengala|saaptiya|irukku|irukeenga|irukken|pannunga|panniten|pannuven|varudhu|vandhuchu|pogudhu|sollunga|sonna|theriyum|illa|dhaan|konjam|romba|nalla|sari|prachanai|wait pannunga|reply-kaga|kaga|mattum|innum|ippo|naalaikku|innikku|kaalai|saayangaalam|raathiri|mudiyum|mudiyala|venum|vendaam|pidikkum|azhagaa|semma|super|okay|sollu|paaru|paarunga|kelunga|kekkuren|pesalam|pesunga|varen|varuveenga|poiten|vandhen)\b/i;
+    var badExplanation = /\b(likely|typo|incomplete word|what is your point|point\/situation|dictionary|means that|translation:)\b/i;
+    [out.correctedTanglishMeaning, out.bestTanglishMeaning, out.tip].forEach(function (field) {
+      if (field && (badExplanation.test(field) || !tanglishMarker.test(field))) {
+        throw new Error("bad-tanglish");
+      }
+    });
+    if (language === "Hindi" && input && input.me && out.corrected &&
+        out.corrected.toLowerCase() === String(input.me).trim().toLowerCase()) {
+      throw new Error("bad-not-translated");
+    }
   }
   return out;
 }
@@ -184,8 +198,9 @@ async function callGroq(settings, prompt, image) {
       "Authorization": "Bearer " + settings.groqKey
     },
     body: JSON.stringify({
-      model: settings.groqModel || DEFAULTS.groqModel,
-      temperature: 0.4,
+      model: image ? (settings.groqModel || DEFAULTS.groqModel) : "openai/gpt-oss-120b",
+      temperature: 0.2,
+      max_completion_tokens: 700,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "You reply with strict JSON only." },
@@ -205,7 +220,7 @@ async function generateReply(settings, input, image) {
     var text = settings.provider === "groq"
       ? await callGroq(settings, prompt + extra, image)
       : await callGemini(settings, prompt + extra, image);
-    return validateResult(parseModelJson(text), input.language);
+    return validateResult(parseModelJson(text), input.language, input);
   }
   try {
     return await once("");
