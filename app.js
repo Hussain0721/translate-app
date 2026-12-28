@@ -58,7 +58,8 @@ function parseModelJson(text) {
   var start = cleaned.indexOf("{");
   var end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("no-json");
-  return JSON.parse(cleaned.slice(start, end + 1));
+  try { return JSON.parse(cleaned.slice(start, end + 1)); }
+  catch (e) { throw new Error("no-json"); }
 }
 
 function validateResult(obj, language) {
@@ -114,7 +115,9 @@ function friendlyError(err, provider) {
   if (err && /no-json|bad-|no-best|empty/.test(err.message || "")) {
     return "AI reply sariyaana format-la varala 😕 Oru vaati marupadiyum generate pannunga, illa " + other + " provider try pannunga.";
   }
-  return "Edho problem aayiduchu 😕 Marupadiyum try pannunga, illa " + other + " provider use pannunga.";
+  var detail = err && (err.detail || err.message || err.name) || "";
+  return "Edho problem aayiduchu 😕 Marupadiyum try pannunga, illa " + other + " provider use pannunga." +
+    (detail ? " (" + String(detail).slice(0, 180) + ")" : "");
 }
 
 async function fetchJson(url, options) {
@@ -155,7 +158,7 @@ async function callGemini(settings, prompt, image) {
         contents: [{ role: "user", parts: parts }],
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 700,
+          maxOutputTokens: 1200,
           responseMimeType: "application/json",
           thinkingConfig: { thinkingLevel: "low" }
         }
@@ -164,7 +167,7 @@ async function callGemini(settings, prompt, image) {
   );
   var cand = data && data.candidates && data.candidates[0];
   var text = cand && cand.content && (cand.content.parts || [])
-    .map(function (p) { return p.text || ""; }).join("");
+    .filter(function (p) { return !p.thought; }).map(function (p) { return p.text || ""; }).join("");
   if (!text) throw new Error("empty");
   return text;
 }
