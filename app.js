@@ -105,6 +105,9 @@ function friendlyError(err, provider) {
   if (status === 400 || status === 404) {
     return "Model name illa request accept aagala 😕 Settings-la model name check pannunga, illa " + other + " provider try pannunga." + (err.detail ? " (" + err.detail + ")" : "");
   }
+  if (err && err.message === "timeout") {
+    return "AI reply romba neram edukudhu 😕 Oru vaati marupadiyum try pannunga. Thodarnthu vandha " + other + " provider try pannunga.";
+  }
   if (err && err.name === "TypeError") {
     return "Network / CORS problem pola 😕 Internet check pannunga. App GitHub Pages (https) la open pannirundha dhaan sariya work aagum. Illana " + other + " provider try pannunga.";
   }
@@ -115,7 +118,17 @@ function friendlyError(err, provider) {
 }
 
 async function fetchJson(url, options) {
-  var res = await fetch(url, options);
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, 60000) : null;
+  var res;
+  try {
+    res = await fetch(url, Object.assign({}, options, controller ? { signal: controller.signal } : {}));
+  } catch (e) {
+    if (e && e.name === "AbortError") throw new Error("timeout");
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   var data = null;
   try { data = await res.json(); } catch (e) { /* non-JSON body */ }
   if (!res.ok) {
@@ -140,7 +153,12 @@ async function callGemini(settings, prompt, image) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiKey },
       body: JSON.stringify({
         contents: [{ role: "user", parts: parts }],
-        generationConfig: { temperature: 0.4, responseMimeType: "application/json" }
+        generationConfig: {
+          temperature: 0.4,
+          maxOutputTokens: 700,
+          responseMimeType: "application/json",
+          thinkingConfig: { thinkingLevel: "low" }
+        }
       })
     }
   );
